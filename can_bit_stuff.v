@@ -1,30 +1,32 @@
 `timescale 1ns / 1ps
 
 module can_bit_stuff (
-    input  wire clk,
-    input  wire rst_n,
-    input  wire stuff_reset,
-    input  wire stuff_en,
+    input  wire        clk,
+    input  wire        rst_n,
+    input  wire        stuff_reset,        // Reset counters at frame boundary
+    input  wire        stuff_en,           // Active during SOF through CRC sequence
 
-    input  wire tx_bit_in,
-    input  wire tx_advance,
-    output reg  tx_bit_out,
-    output reg  stuff_inserted,
-    output wire tx_stuff_req,
+    // TX path
+    input  wire        tx_bit_in,          // Raw data bit from FSM
+    input  wire        tx_advance,         // Pulse when a bit is being sent (at bit_end)
+    output reg         tx_bit_out,         // Bit output to CAN bus (includes stuffed bits)
+    output reg         stuff_inserted,     // High when currently active bit is an inserted stuff bit
+    output wire        tx_stuff_req,       // True when next bit needs stuffing
 
-    input  wire rx_sample_pulse,
-    input  wire rx_bit_in,
-    output reg  rx_destuffed_valid,
-    output reg  stuff_error,
-    output wire rx_expect_stuff,
-    output reg  rx_stuff_bit
+    // RX path
+    input  wire        rx_sample_pulse,    // Pulse at sample point
+    input  wire        rx_bit_in,          // Sampled bit from BTL
+    output reg         rx_destuffed_valid, // High if rx_bit_in is a valid unstuffed data bit
+    output reg         stuff_error,        // High if 6 consecutive identical bits detected
+    output wire        rx_expect_stuff,    // True after 5 matching RX bits
+    output reg         rx_stuff_bit        // High when sampled bit is a discarded stuff bit
 );
 
+    // TX 5-consecutive-bit counter
     reg [2:0] tx_consec_cnt;
     reg       tx_prev_bit;
-    reg [2:0] rx_consec_cnt;
-    reg       rx_prev_bit;
 
+    // Lookahead before bit_end
     assign tx_stuff_req    = stuff_en && (tx_consec_cnt == 3'd5);
     assign rx_expect_stuff = stuff_en && (rx_consec_cnt == 3'd5);
 
@@ -34,34 +36,42 @@ module can_bit_stuff (
             tx_prev_bit    <= 1'b1;
             tx_bit_out     <= 1'b1;
             stuff_inserted <= 1'b0;
-        end else if (stuff_reset) begin
-            tx_consec_cnt  <= 3'd0;
-            tx_prev_bit    <= 1'b1;
-            tx_bit_out     <= 1'b1;
-            stuff_inserted <= 1'b0;
-        end else if (tx_advance) begin
-            if (stuff_en && (tx_consec_cnt == 3'd5)) begin
-                tx_bit_out     <= ~tx_prev_bit;
-                tx_prev_bit    <= ~tx_prev_bit;
-                tx_consec_cnt  <= 3'd1;
-                stuff_inserted <= 1'b1;
-            end else begin
-                tx_bit_out     <= tx_bit_in;
+        end else begin
+            if (stuff_reset) begin
+                tx_consec_cnt  <= 3'd0;
+                tx_prev_bit    <= 1'b1;
+                tx_bit_out     <= 1'b1;
                 stuff_inserted <= 1'b0;
-                if (stuff_en) begin
-                    if ((tx_consec_cnt != 3'd0) && (tx_bit_in == tx_prev_bit)) begin
-                        tx_consec_cnt <= tx_consec_cnt + 3'd1;
+            end else if (tx_advance) begin
+                if (stuff_en && (tx_consec_cnt == 3'd5)) begin
+                    // Insert opposite polarity stuff bit
+                    tx_bit_out     <= ~tx_prev_bit;
+                    tx_prev_bit    <= ~tx_prev_bit;
+                    tx_consec_cnt  <= 3'd1;
+                    stuff_inserted <= 1'b1;
+                end else begin
+                    // Normal bit transmission
+                    tx_bit_out     <= tx_bit_in;
+                    stuff_inserted <= 1'b0;
+                    if (stuff_en) begin
+                        if (tx_bit_in == tx_prev_bit) begin
+                            tx_consec_cnt <= tx_consec_cnt + 3'd1;
+                        end else begin
+                            tx_consec_cnt <= 3'd1;
+                            tx_prev_bit   <= tx_bit_in;
+                        end
                     end else begin
-                        tx_consec_cnt <= 3'd1;
+                        tx_consec_cnt <= 3'd0;
                         tx_prev_bit   <= tx_bit_in;
                     end
-                end else begin
-                    tx_consec_cnt <= 3'd0;
-                    tx_prev_bit   <= tx_bit_in;
                 end
             end
         end
     end
+
+    // RX 5-consecutive-bit counter
+    reg [2:0] rx_consec_cnt;
+    reg       rx_prev_bit;
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -70,53 +80,60 @@ module can_bit_stuff (
             rx_destuffed_valid <= 1'b0;
             stuff_error        <= 1'b0;
             rx_stuff_bit       <= 1'b0;
-        end else if (stuff_reset) begin
-            rx_consec_cnt      <= 3'd0;
-            rx_prev_bit        <= 1'b1;
-            rx_destuffed_valid <= 1'b0;
-            stuff_error        <= 1'b0;
-            rx_stuff_bit       <= 1'b0;
         end else begin
-            if (tx_advance) begin
-                rx_stuff_bit <= 1'b0;
-            end
-
-            if (rx_sample_pulse) begin
-                stuff_error        <= 1'b0;
+            if (stuff_reset) begin
+                rx_consec_cnt      <= 3'd0;
+                rx_prev_bit        <= 1'b1;
                 rx_destuffed_valid <= 1'b0;
+                stuff_error        <= 1'b0;
+                rx_stuff_bit       <= 1'b0;
+            end else begin
+                // Clear stuff-bit flag at bit_end
+                if (tx_advance) begin
+                    rx_stuff_bit <= 1'b0;
+                end
 
-                if (stuff_en) begin
-                    if (rx_consec_cnt == 3'd5) begin
-                        if (rx_bit_in == rx_prev_bit) begin
-                            stuff_error        <= 1'b1;
-                            rx_destuffed_valid <= 1'b0;
-                            rx_consec_cnt      <= 3'd0;
-                            rx_stuff_bit       <= 1'b0;
+                if (rx_sample_pulse) begin
+                    stuff_error        <= 1'b0;
+                    rx_destuffed_valid <= 1'b0;
+
+                    if (stuff_en) begin
+                        if (rx_consec_cnt == 3'd5) begin
+                            if (rx_bit_in == rx_prev_bit) begin
+                                // 6 matching bits in a row -> stuff error
+                                stuff_error        <= 1'b1;
+                                rx_destuffed_valid <= 1'b0;
+                                rx_consec_cnt      <= 3'd0;
+                                rx_stuff_bit       <= 1'b0;
+                            end else begin
+                                // Opposite 6th bit -> valid stuff bit, drop it
+                                rx_destuffed_valid <= 1'b0;
+                                rx_prev_bit        <= rx_bit_in;
+                                rx_consec_cnt      <= 3'd1;
+                                rx_stuff_bit       <= 1'b1;
+                            end
                         end else begin
-                            rx_destuffed_valid <= 1'b0;
-                            rx_prev_bit        <= rx_bit_in;
-                            rx_consec_cnt      <= 3'd1;
-                            rx_stuff_bit       <= 1'b1;
+                            // Normal bit reception in stuffed zone
+                            rx_destuffed_valid <= 1'b1;
+                            rx_stuff_bit       <= 1'b0;
+                            if (rx_bit_in == rx_prev_bit) begin
+                                rx_consec_cnt <= rx_consec_cnt + 3'd1;
+                            end else begin
+                                rx_consec_cnt <= 3'd1;
+                                rx_prev_bit   <= rx_bit_in;
+                            end
                         end
                     end else begin
+                        // Unstuffed fields (CRC delim, ACK, EOF)
                         rx_destuffed_valid <= 1'b1;
                         rx_stuff_bit       <= 1'b0;
-                        if ((rx_consec_cnt != 3'd0) && (rx_bit_in == rx_prev_bit)) begin
-                            rx_consec_cnt <= rx_consec_cnt + 3'd1;
-                        end else begin
-                            rx_consec_cnt <= 3'd1;
-                            rx_prev_bit   <= rx_bit_in;
-                        end
+                        rx_consec_cnt      <= 3'd0;
+                        rx_prev_bit        <= rx_bit_in;
                     end
                 end else begin
-                    rx_destuffed_valid <= 1'b1;
-                    rx_stuff_bit       <= 1'b0;
-                    rx_consec_cnt      <= 3'd0;
-                    rx_prev_bit        <= rx_bit_in;
+                    rx_destuffed_valid <= 1'b0;
+                    stuff_error        <= 1'b0;
                 end
-            end else begin
-                rx_destuffed_valid <= 1'b0;
-                stuff_error        <= 1'b0;
             end
         end
     end

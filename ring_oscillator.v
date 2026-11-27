@@ -1,85 +1,66 @@
 `timescale 1ns / 1ps
 
-(* keep_hierarchy = "true" *)
-module ro_inv_stage (
-    input  wire a,
-    output wire y
-);
-`ifdef SYNTHESIS
-    assign y = ~a;
-`else
-    assign #1 y = ~a;
-`endif
-endmodule
-
-(* keep_hierarchy = "true" *)
-module ro_nand_stage (
-    input  wire a,
-    input  wire b,
-    output wire y
-);
-`ifdef SYNTHESIS
-    assign y = ~(a & b);
-`else
-    assign #1 y = ~(a & b);
-`endif
-endmodule
-
 module ring_oscillator (
     input  wire osc_en,
     output wire osc_out
 );
 
-    (* keep = "true" *) wire [14:0] stg;
+`ifdef SYNTHESIS
+    // Use SCL CP8D cells directly so synthesis keeps the ring
+    wire [10:0] ring;
 
-    ro_nand_stage u_nand (
-        .a (osc_en),
-        .b (stg[14]),
-        .y (stg[0])
+    (* keep = "true", dont_touch = "true" *)
+    NND200 u_nand (
+        .IN1  (ring[10]),
+        .IN2  (osc_en),
+        .OUT1 (ring[0])
     );
 
-    genvar k;
-    generate
-        for (k = 0; k < 14; k = k + 1) begin : gen_inv
-            ro_inv_stage u_inv (
-                .a (stg[k]),
-                .y (stg[k + 1])
-            );
-        end
-    endgenerate
+    (* keep = "true", dont_touch = "true" *)
+    INVR00 u_inv1  (.IN1(ring[0]),  .OUT1(ring[1]));
+    (* keep = "true", dont_touch = "true" *)
+    INVR00 u_inv2  (.IN1(ring[1]),  .OUT1(ring[2]));
+    (* keep = "true", dont_touch = "true" *)
+    INVR00 u_inv3  (.IN1(ring[2]),  .OUT1(ring[3]));
+    (* keep = "true", dont_touch = "true" *)
+    INVR00 u_inv4  (.IN1(ring[3]),  .OUT1(ring[4]));
+    (* keep = "true", dont_touch = "true" *)
+    INVR00 u_inv5  (.IN1(ring[4]),  .OUT1(ring[5]));
+    (* keep = "true", dont_touch = "true" *)
+    INVR00 u_inv6  (.IN1(ring[5]),  .OUT1(ring[6]));
+    (* keep = "true", dont_touch = "true" *)
+    INVR00 u_inv7  (.IN1(ring[6]),  .OUT1(ring[7]));
+    (* keep = "true", dont_touch = "true" *)
+    INVR00 u_inv8  (.IN1(ring[7]),  .OUT1(ring[8]));
+    (* keep = "true", dont_touch = "true" *)
+    INVR00 u_inv9  (.IN1(ring[8]),  .OUT1(ring[9]));
+    (* keep = "true", dont_touch = "true" *)
+    INVR00 u_inv10 (.IN1(ring[9]),  .OUT1(ring[10]));
+`else
+    // Behavioral delay model for simulation
+    wire [10:0] ring;
+    assign #1 ring[0]  = ~(ring[10] & osc_en);
+    assign #1 ring[1]  = ~ring[0];
+    assign #1 ring[2]  = ~ring[1];
+    assign #1 ring[3]  = ~ring[2];
+    assign #1 ring[4]  = ~ring[3];
+    assign #1 ring[5]  = ~ring[4];
+    assign #1 ring[6]  = ~ring[5];
+    assign #1 ring[7]  = ~ring[6];
+    assign #1 ring[8]  = ~ring[7];
+    assign #1 ring[9]  = ~ring[8];
+    assign #1 ring[10] = ~ring[9];
+`endif
 
-    reg [5:0] div;
+    reg [9:0] div_cnt;
 
-    always @(posedge stg[14] or negedge osc_en) begin
-        if (!osc_en) div[0] <= 1'b0;
-        else         div[0] <= ~div[0];
+    always @(posedge ring[0] or negedge osc_en) begin
+        if (!osc_en)
+            div_cnt <= 10'd0;
+        else
+            div_cnt <= div_cnt + 10'd1;
     end
 
-    always @(posedge div[0] or negedge osc_en) begin
-        if (!osc_en) div[1] <= 1'b0;
-        else         div[1] <= ~div[1];
-    end
-
-    always @(posedge div[1] or negedge osc_en) begin
-        if (!osc_en) div[2] <= 1'b0;
-        else         div[2] <= ~div[2];
-    end
-
-    always @(posedge div[2] or negedge osc_en) begin
-        if (!osc_en) div[3] <= 1'b0;
-        else         div[3] <= ~div[3];
-    end
-
-    always @(posedge div[3] or negedge osc_en) begin
-        if (!osc_en) div[4] <= 1'b0;
-        else         div[4] <= ~div[4];
-    end
-
-    always @(posedge div[4] or negedge osc_en) begin
-        if (!osc_en) div[5] <= 1'b0;
-        else         div[5] <= ~div[5];
-    end
-
-    assign osc_out = div[5];
+    assign osc_out = div_cnt[9];
 
 endmodule
