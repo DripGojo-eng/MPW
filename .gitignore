@@ -1,0 +1,23 @@
+# Build & PnR run artifacts (keep top-level deliverables/ tracked for submission)
+full_flow/deliverables/
+full_flow/runs/
+full_flow/results/
+
+# Simulation outputs & waveforms
+*.vcd
+*.vvp
+*.out
+
+# Verification, extraction, and timing logs/reports
+*.lvsdb
+*.cir
+*.sdf
+*.log
+*.rpt
+
+# Python & OS clutter
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+*~

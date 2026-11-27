@@ -1,0 +1,46 @@
+#========= HOME DIRECTORY PATH (DO NOT EDIT THIS FIELD) ==============================================
+# home directory assigned to variable HOME
+
+export HOME=~
+
+#================== OpenLane DIRECTORY PATH ==============================================================
+# OpenLane INSTALLATION DIRECTORY PATH: Dynamic path pointing to your active OpenLane installation directory.
+# Default assumes OpenLane is installed in the HOME directory.
+# If OpenLane is installed elsewhere, replace "$HOME/OpenLane" with the absolute path.
+
+export OPENLANE_PATH="$HOME/OpenLane"
+
+#========= MY_DTECH_DIR_PATH (EDIT THIS SECTION, IF REQUIRED) ==============================================
+# DEFAULT SETTING: Assumes the "my_dtech" folder is located inside your user home directory.
+# CUSTOM LOCATION: If you placed "my_dtech" elsewhere, replace "$HOME/my_dtech" with the absolute path.
+#                  Example: export MY_DTECH_DIR_PATH=/media/data/my_dtech
+
+export MY_DTECH_DIR_PATH=$HOME/my_dtech_cp8d
+
+#============= SCL CP8D PDK FILES PATH (DO NOT EDIT THIS SECTION)  ==========================================
+# Note : To check the configured paths for PDK_ROOT and PDK, 
+#        run the following commands in your terminal:
+#        echo $PDK_ROOT
+#        echo $PDK
+
+export PDK_ROOT=$MY_DTECH_DIR_PATH/Open_Source_SCL_0.8micron_PDK_digital/open_source_scl_cp8d/open_pdks
+export PDK=scl_cp8d
+
+#================== KLAYOUT (DO NOT EDIT THIS SECTION) ======================================================
+
+export KLAYOUT_PATH=$PDK_ROOT/$PDK/libs.tech/klayout
+
+#================== ENVIRONMENT SUMMARY ==================================================================
+
+echo "========================================================================"
+echo " Environment Variables Sourced Successfully!"
+echo "========================================================================"
+echo " HOME		: $HOME"
+echo " MY_DTECH_DIR	: $MY_DTECH_DIR_PATH"
+echo " PDK_ROOT	: $PDK_ROOT"
+echo " PDK		: $PDK"
+echo " OPENLANE_PATH	: $OPENLANE_PATH"
+echo "========================================================================"
+echo " Please verify that the displayed paths match your actual directories."
+echo "========================================================================"
+
