@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <report-database>
  <description>SCL DRC runset</description>
- <original-file>OS0209_can_top_27112026_v3.gds</original-file>
+ <original-file/>
  <generator>drc: script='/home/electronics/my_dtech_cp8d/Open_Source_SCL_0.8micron_PDK_digital/open_source_scl_cp8d/open_pdks/scl_cp8d/libs.tech/klayout/tech/drc/drc.lydrc'</generator>
  <top-cell>OS0209</top-cell>
  <tags>
