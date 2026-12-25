@@ -1,0 +1,57 @@
+================================================================
+  OS0209 (CAN_CONTROLLER) - Synthesis & Cell Statistics Report
+  Process: SCL CP8D 0.8um (digital_cp8d, 2-metal, 5V)
+================================================================
+Top Cell             : OS0209
+Total Die Area       : 5.0 mm x 5.0 mm = 25.00 mm^2  bbox=(0,0;5000,5000) um
+Core Macro (can_top) : 4.4 mm x 4.4 mm = 19.36 mm^2  bbox=(300,300;4700,4700) um
+Placement Core Area  : 3.9 mm x 3.9 mm = 15.21 mm^2  (550..4450 um)
+Target Density       : 0.57
+Clock Period         : 100 ns (10 MHz)
+
+Total Standard Cells : 3679
+  Flip-Flops         : 447 (DFCL11: 399, DFPR11: 48)
+  Combinational      : 3232
+Unique Std Cell Types: 28
+Filler Cells         : 7668
+VIA_M2_M1 Instances  : 21542
+Tie Cells (VSSCON/VDDCON): 0 (disabled by design; zero constant nets)
+
+--- Standard Cell Breakdown (from final GDS) ---
+  ADNR00      :   282
+  AND200      :    65
+  AND300      :   113
+  AND400      :    16
+  AND500      :    20
+  AOI400      :    96
+  DFCL11      :   399
+  DFPR11      :    48
+  INVR00      :   401
+  MX2100      :   346
+  MX4100      :    23
+  NND200      :   457
+  NND300      :    95
+  NND400      :    51
+  NND500      :    20
+  NND600      :     1
+  NOR200      :   366
+  NOR300      :    99
+  NOR400      :    20
+  NOR500      :     1
+  NOR600      :     1
+  OAI400      :   137
+  OR2100      :   126
+  OR3100      :    25
+  OR4100      :     5
+  ORND00      :   378
+  XNR200      :    65
+  XOR200      :    23
+
+--- Padframe Cell Breakdown (frame5mmx5mm) ---
+  ASPAD00         :   6
+  IPAD00          :  18
+  OS_SCL_logo$1   :   1
+  OTPD01          :  14
+  PVDD01          :   4
+  PVSS01          :   4
+  SPAD00          :   6

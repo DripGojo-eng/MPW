@@ -52,6 +52,7 @@ echo "=== [4/6] Assemble Full-Chip GDS & CDL ($SILICON_NO) ==="
 klayout -b -zz \
   -rd "silicon_no=$SILICON_NO" \
   -rd "frame_gds=$FLOW_DIR/klayout/frame5mmx5mm.gds" \
+  -rd "pads_gds=$PDK_ROOT/$PDK/libs.ref/digital_cp8d/gds/pads_cp8d.gds" \
   -rd "core_gds=$DELIV_DIR/can_top.gds" \
   -rd "sil_gds=$FLOW_DIR/klayout/${SILICON_NO}.gds" \
   -rd "out_gds=$OUT_GDS" \
@@ -67,8 +68,9 @@ echo "=== [5/6] Full-Chip KLayout DRC & LVS ==="
 klayout -b -zz \
   -rd "input=$OUT_GDS" \
   -rd "cell=$SILICON_NO" \
-  -rd "report=$DELIV_DIR/scl_drc.txt" \
+  -rd "report=$OUT_DRC" \
   -r "$PDK_ROOT/$PDK/libs.tech/klayout/tech/drc/drc.lydrc"
+[ -f "$DELIV_DIR/scl_drc.txt" ] && [ ! -f "$OUT_DRC" ] && mv "$DELIV_DIR/scl_drc.txt" "$OUT_DRC"
 
 klayout -b -zz \
   -rd "input=$OUT_GDS" \
